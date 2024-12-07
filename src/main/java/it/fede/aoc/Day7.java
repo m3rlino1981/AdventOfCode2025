@@ -80,7 +80,7 @@ public class Day7 {
                 292: 11 6 16 20
                 """;
 
-        List<List<String>> path = new ArrayList<>(buildListOfListPath(input));
+        List<List<String>> path = new ArrayList<>(buildListOfListPath(inputTrue));
         List<List<String>> secondPartPath = new ArrayList<>();
         long finalResult = 0;
 
@@ -144,8 +144,7 @@ public class Day7 {
                         operandOperated *= Long.parseLong(secondPartPath.get(i).get(2+k));
                     }
                     if(operations.get(j).get(k).equals("2")){
-                        operandOperated -= Long.parseLong(secondPartPath.get(i).get(2+k-1));
-                        operandOperated +=  Long.parseLong((operandOperated==0?secondPartPath.get(i).get(2+k-1):operandOperated)+""+secondPartPath.get(i).get(2+k));
+                        operandOperated =  Long.parseLong(operandOperated+""+secondPartPath.get(i).get(2+k));
                     }
                 }
 
@@ -187,7 +186,7 @@ public class Day7 {
         // print prefix.
         if (k == 0) {
 
-            System.out.print(prefix + " ");
+          //  System.out.print(prefix + " ");
             combinations.add((prefix+" ").trim());
             return;
         }
