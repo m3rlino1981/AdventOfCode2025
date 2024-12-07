@@ -118,6 +118,7 @@ public class Day6 {
 
     private static long getPart2() {
 
+        int totalO = 0;
         String input = """
                 ....#.....
                 .........#
@@ -131,8 +132,8 @@ public class Day6 {
                 ......#...
                 """;
 
-        List<List<String>> path = new ArrayList<>(buildListOfListPath(input));
-        List<ArrayList> mapToMark = buildListOfListEmpty(input);
+        List<List<String>> path = new ArrayList<>(buildListOfListPath(inputTrue));
+        List<ArrayList> mapToMark = buildListOfListEmpty(inputTrue);
 
         Elf elf = new Elf();
         List<Elf> elfStory = new ArrayList<>();
@@ -140,46 +141,98 @@ public class Day6 {
 
         markStartingMapAndCreateElf(path, mapToMark, elf);
 
-        for (int t = 0; (elf.x < path.size() && elf.x > -1)
-                && (elf.y < path.get(elf.x).size() && elf.y > -1); t++) {
-            Elf elfCopy = new Elf();
-            elfCopy.x = elf.x;
-            elfCopy.y = elf.y;
-            elfCopy.directions = elf.directions;
-            elfStory.add(elfCopy);
-            System.out.println("Elf pos: (" + elf.x + "," + elf.y + "," + elf.directions + ")");
-            if (elf.directions.equals(Directions.TOP) && (elf.x - 1) >= 0) {
-                calculateNextStep(path, elf, mapToMark, elf.x - 1, elf.y);
-            } else if (elf.directions.equals(Directions.RIGHT) && elf.y + 1 < path.get(elf.x).size()) {
-                calculateNextStep(path, elf, mapToMark, elf.x, elf.y + 1);
-            } else if (elf.directions.equals(Directions.BOTTOM) && elf.x + 1 < path.size()) {
-                calculateNextStep(path, elf, mapToMark, elf.x + 1, elf.y);
-            }
-            if (elf.directions.equals(Directions.LEFT) && elf.y - 1 >= 0) {
-                calculateNextStep(path, elf, mapToMark, elf.x, elf.y - 1);
-            }
-
-            if (t == 0 || (elfStory.get(t - 1).x != elf.x
-                    || elfStory.get(t - 1).y != elf.y
-                    || !elfStory.get(t - 1).directions.equals(elf.directions))
-            ) {
-                System.out.println("ok");
-            } else {
-                System.out.println("ko");
-                break;
-            }
+        for (int x1 = 0; x1 < path.size(); x1++) {
+            for (int y1 = 0; y1 < path.get(x1).size(); y1++) {
+                elf = new Elf();
+                elfStory = new ArrayList<>();
 
 
+                markStartingMapAndCreateElf(path, mapToMark, elf);
+
+                int countConsecutiveX =0;
+                int maxConsecutiveX =  path.size()* path.get(x1).size();
+                String originalValue = path.get(x1).get(y1);
+                path.get(x1).set(y1,"O");
+                for (int t = 0; (elf.x < path.size() && elf.x > -1)
+                        && (elf.y < path.get(elf.x).size() && elf.y > -1); t++) {
+                    Elf elfCopy = new Elf();
+                    elfCopy.x = elf.x;
+                    elfCopy.y = elf.y;
+                    elfCopy.directions = elf.directions;
+                    elfStory.add(elfCopy);
+                    if(elfCopy.directions.equals(Directions.TOP) && (elfCopy.x - 1) >= 0
+                            &&  mapToMark.get(elfCopy.x-1).get(elfCopy.y).equals("X"))
+                        countConsecutiveX+=1;
+                    else if (elf.directions.equals(Directions.RIGHT) && elf.y + 1 < path.get(elf.x).size()
+                            &&  mapToMark.get(elfCopy.x).get(elfCopy.y+1).equals("X")) {
+                        countConsecutiveX+=1;
+                    } else if (elf.directions.equals(Directions.BOTTOM) && elf.x + 1 < path.size()
+                            &&  mapToMark.get(elfCopy.x-1).get(elfCopy.y).equals("X")) {
+                        countConsecutiveX+=1;
+                    } else
+                    if (elf.directions.equals(Directions.LEFT) && elf.y - 1 >= 0
+                            &&  mapToMark.get(elfCopy.x).get(elfCopy.y-1).equals("X")) {
+                        countConsecutiveX+=1;
+                    }
+
+                    if(countConsecutiveX>maxConsecutiveX )
+                    {
+                        System.out.println("Position "+elf.x+","+elf.y);
+                        totalO+=1;
+                        break;
+                    }
+
+
+                    // System.out.println("Elf pos: (" + elf.x + "," + elf.y + "," + elf.directions + ")");
+                    if (elf.directions.equals(Directions.TOP) && (elf.x - 1) >= 0) {
+                        calculateNextStep2(path, elf, mapToMark, elf.x - 1, elf.y);
+                    } else if (elf.directions.equals(Directions.RIGHT) && elf.y + 1 < path.get(elf.x).size()) {
+                        calculateNextStep2(path, elf, mapToMark, elf.x, elf.y + 1);
+                    } else if (elf.directions.equals(Directions.BOTTOM) && elf.x + 1 < path.size()) {
+                        calculateNextStep2(path, elf, mapToMark, elf.x + 1, elf.y);
+                    } else
+                    if (elf.directions.equals(Directions.LEFT) && elf.y - 1 >= 0) {
+                        calculateNextStep2(path, elf, mapToMark, elf.x, elf.y - 1);
+                    }
+
+                    if (t == 0 || (elfStory.get(t - 1).x != elf.x
+                            || elfStory.get(t - 1).y != elf.y
+                            || !elfStory.get(t - 1).directions.equals(elf.directions))
+                    ) {
+
+                        //System.out.println("ok");
+                    } else {
+                        //System.out.println("ko");
+                        break;
+                    }
+
+
+                }
+
+                path.get(x1).set(y1,originalValue);
+            }
         }
 
-        return mapToMark.stream().
-                flatMap(Collection::stream)
-                .filter(x -> x.equals("X"))
-                .count();
+        return totalO;
     }
 
-    private static void calculateNextStep(List<List<String>> path, Elf elf, List<ArrayList> mapToMark, int newX, int newY) {
+    private static void calculateNextStep(List<List<String>> path, Elf elf, List<ArrayList> mapToMark,
+                                          int newX, int newY) {
         if (!path.get(newX).get(newY).equals("#")) {
+            elf.x = newX;
+            elf.y = newY;
+            mapToMark.get(elf.x).set(elf.y, "X");
+        } else {
+            rotateElf90(elf);
+        }
+    }
+
+
+
+    private static void calculateNextStep2(List<List<String>> path, Elf elf, List<ArrayList> mapToMark,
+                                          int newX, int newY) {
+        if (!path.get(newX).get(newY).equals("#")
+             && !path.get(newX).get(newY).equals("O")) {
             elf.x = newX;
             elf.y = newY;
             mapToMark.get(elf.x).set(elf.y, "X");
@@ -200,7 +253,8 @@ public class Day6 {
         }
     }
 
-    private static void markStartingMapAndCreateElf(List<List<String>> path, List<ArrayList> mapToMark, Elf elf) {
+    private static void markStartingMapAndCreateElf(List<List<String>> path, List<ArrayList> mapToMark, Elf
+            elf) {
         for (int x = 0; x < path.size(); x++) {
             for (int y = 0; y < path.get(x).size(); y++) {
                 if (List.of("^", ">", "v", "<").contains(path.get(x).get(y))) {
