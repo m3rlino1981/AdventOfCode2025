@@ -1,11 +1,14 @@
 package it.fede.aoc;
 
+import java.awt.*;
 import java.util.*;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.ToIntFunction;
 import java.util.function.ToLongFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 
@@ -81,13 +84,13 @@ public class Day14 {
 
 
     public static void main(String[] args) {
-//        long sum = getPart1(inputTrue,100);
-//
-//        System.out.println("Sum : " + sum);
+        long sum = getPart1(inputTrue, 100);
+
+        System.out.println("Sum : " + sum);
 
         long sum2 = 0;
         try {
-            sum2 = getPart2(inputTrue,100);
+            sum2 = getPart2(inputTrue, 7051);
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
@@ -100,33 +103,32 @@ public class Day14 {
         Map<Integer, BathRobot> map = createMap(input);
         int maxX = getMax(map, bathRobotEntry -> {
             return bathRobotEntry.getValue().x;
-        })+1;
+        }) + 1;
         int maxY = getMax(map, bathRobotEntry -> {
             return bathRobotEntry.getValue().y;
-        })+1;
+        }) + 1;
 
-        List<ArrayList<Integer>> mapSolutions= createMapSolutions((int) maxX, (int) maxY);
+        List<ArrayList<Integer>> mapSolutions = createMapSolutions((int) maxX, (int) maxY);
 
 
-
-        for(int s=0; s<seconds; s++){
+        for (int s = 0; s < seconds; s++) {
             int totalRobots = getTotalRobots(map);
-            for(int robot = 0; robot < totalRobots; robot++) {
+            for (int robot = 0; robot < totalRobots; robot++) {
                 map.get(robot).x = calculateNewPosition(map, map.get(robot).x, map.get(robot).velx, maxX);
                 map.get(robot).y = calculateNewPosition(map, map.get(robot).y, map.get(robot).vely, maxY);
             }
 
         }
 
-        mapSolutions= createMapSolutions((int) maxX, (int) maxY);
+        mapSolutions = createMapSolutions((int) maxX, (int) maxY);
         createSolutionAndPrint(mapSolutions, map);
         List<Long> quadrants = createQuadrants(mapSolutions);
 
-        long solution =-1;
+        long solution = -1;
 
-        for(Long quadrant: quadrants){
-            if (solution == -1) solution= quadrant;
-            else solution*= quadrant;
+        for (Long quadrant : quadrants) {
+            if (solution == -1) solution = quadrant;
+            else solution *= quadrant;
         }
 
 
@@ -138,55 +140,178 @@ public class Day14 {
         Map<Integer, BathRobot> map = createMap(input);
         int maxX = getMax(map, bathRobotEntry -> {
             return bathRobotEntry.getValue().x;
-        })+1;
+        }) + 1;
         int maxY = getMax(map, bathRobotEntry -> {
             return bathRobotEntry.getValue().y;
-        })+1;
+        }) + 1;
 
-        List<ArrayList<Integer>> mapSolutions= createMapSolutions((int) maxX, (int) maxY);
+        List<ArrayList<Integer>> mapSolutions = createMapSolutions((int) maxX, (int) maxY);
 
+        long maxConc = 0;
 
-
-        for(int s=0; s<seconds; s++){
+        for (int s = 0; s < seconds; s++) {
             int totalRobots = getTotalRobots(map);
-            for(int robot = 0; robot < totalRobots; robot++) {
+            for (int robot = 0; robot < totalRobots; robot++) {
                 map.get(robot).x = calculateNewPosition(map, map.get(robot).x, map.get(robot).velx, maxX);
                 map.get(robot).y = calculateNewPosition(map, map.get(robot).y, map.get(robot).vely, maxY);
             }
-            mapSolutions= createMapSolutions((int) maxX, (int) maxY);
-            System.out.println("Seconds:"+0);
+            mapSolutions = createMapSolutions((int) maxX, (int) maxY);
+            System.out.println("Seconds:" + s);
             createSolutionCommon(mapSolutions, map);
-            if(checkMap)
+           Map<String, Integer> areasConcentration = calculateAreaConcentration(mapSolutions,20);
+        //   maxConc=0;
+           for(Map.Entry<String,Integer> entry: areasConcentration.entrySet()){
+               if(entry.getValue()> maxConc) maxConc = entry.getValue();
+           }
+//           if(maxConc==203) break;
+//            System.out.println("MaxConc:"+maxConc);
+            // if(checkMapSolutions(mapSolutions)==true) break;
 
-            TimeUnit.SECONDS.sleep(1);
+
         }
 
-        mapSolutions= createMapSolutions((int) maxX, (int) maxY);
+//        System.out.println("quad0:" + maxQuad0);
+//        System.out.println("quad1:" + maxQuad1);
+//        System.out.println("quad2:" + maxQuad2);
+//        System.out.println("quad3:" + maxQuad3);
+
+        mapSolutions = createMapSolutions((int) maxX, (int) maxY);
         createSolutionAndPrint(mapSolutions, map);
         List<Long> quadrants = createQuadrants(mapSolutions);
 
-        long solution =-1;
+        long solution = -1;
 
-        for(Long quadrant: quadrants){
-            if (solution == -1) solution= quadrant;
-            else solution*= quadrant;
+        for (Long quadrant : quadrants) {
+            if (solution == -1) solution = quadrant;
+            else solution *= quadrant;
         }
 
 
         return solution;
     }
 
+    private static Map<String, Integer> calculateAreaConcentration(List<ArrayList<Integer>> mapSolutions, int areaSize) {
+        Map<String, Integer> areaConcentration = new HashMap<>();
+
+        int rows = mapSolutions.size();
+        int cols = mapSolutions.get(0).size();
+
+        // Divide grid into areas of size `areaSize x areaSize`
+        for (int i = 0; i < rows; i += areaSize) {
+            for (int j = 0; j < cols; j += areaSize) {
+                int concentration = 0;
+
+                // Sum robots within the sub-area
+                for (int x = i; x < i + areaSize && x < rows; x++) {
+                    for (int y = j; y < j + areaSize && y < cols; y++) {
+                        concentration += mapSolutions.get(x).get(y);
+                    }
+                }
+
+                // Store the concentration with area coordinates as key
+                String key = "Area(" + (i / areaSize) + "," + (j / areaSize) + ")";
+                areaConcentration.put(key, concentration);
+            }
+        }
+
+        return areaConcentration;
+    }
+
+    private static List<Long> createDiscreteQuadrants(List<ArrayList<Integer>> mapSolutions) {
+        int maxX = mapSolutions.size();
+        int maxY = maxX == 0 ? 0 : mapSolutions.get(0).size();
+        List<Long> results = new ArrayList<>(Arrays.asList(0L, 0L, 0L, 0L));
+
+        for (int i = 0; i < maxX; i++) {
+            for (int j = 0; j < maxY; j++) {
+                if ((i <= maxX / 2 && j <= maxY / 2))
+                    results.set(0, results.get(0) + (mapSolutions.get(i).get(j) > 0 ? 1 : 0));
+                if ((i <= maxX / 2 && j > maxY / 2))
+                    results.set(1, results.get(1) + (mapSolutions.get(i).get(j) > 0 ? 1 : 0));
+                if ((i > maxX / 2 && j <= maxY / 2))
+                    results.set(2, results.get(2) + (mapSolutions.get(i).get(j) > 0 ? 1 : 0));
+                if ((i > maxX / 2 && j > maxY / 2))
+                    results.set(3, results.get(3) + (mapSolutions.get(i).get(j) > 0 ? 1 : 0));
+            }
+        }
+
+        return results;
+    }
+
+    private static boolean checkMapSolutions(List<ArrayList<Integer>> mapSolutions) {
+        int sumElements = 0;
+        int maxX = mapSolutions.size();
+        int maxY = maxX == 0 ? 0 : mapSolutions.get(0).size();
+
+        boolean christmas = true;
+
+        if (mapSolutions.get(51).get(0).equals(0)) return false;
+
+        for (int j = 0; j < maxY; j++) {
+
+            for (int i = 0; i < maxX; i++) {
+                if (!mapSolutions.get(i).get(j).equals(0)) {
+                    Polygon polygon = new Polygon(new int[]{51, 0, 100}, new int[]{0, 102, 102}, 3);
+                    //System.out.println("i:"+i+",j:"+j+",contained=" + contains(polygon, i, j));
+                    if (!contains(polygon, i, j)) return false;
+                }
+
+            }
+
+
+        }
+
+
+        return christmas;
+    }
+
+    static Polygon mirror(Polygon p) {
+        int npoints = p.npoints;
+        int[] xpoints = new int[npoints];
+        int[] ypoints = new int[npoints];
+        for (int i = 0; i < npoints; ++i) {
+            xpoints[i] = -p.xpoints[i];
+            ypoints[i] = -p.ypoints[i];
+        }
+        return new Polygon(xpoints, ypoints, npoints);
+    }
+
+    static boolean onVertex(Polygon p, int x, int y) {
+        int npoints = p.npoints;
+        for (int i = 0; i < npoints; ++i)
+            if (p.xpoints[i] == x && p.ypoints[i] == y)
+                return true;
+        return false;
+    }
+
+    static boolean contains(Polygon p, int x, int y) {
+        return p.contains(x, y)
+                || onVertex(p, x, y)
+                || mirror(p).contains(-x, -y);
+    }
+
+    private static boolean growing(List<Integer> columns) {
+        boolean result = true;
+        int previous = 0;
+        for (Integer column : columns) {
+            if (column >= previous) previous = column;
+            else result = false;
+        }
+
+        return result;
+    }
+
     private static List<Long> createQuadrants(List<ArrayList<Integer>> mapSolutions) {
         int maxX = mapSolutions.size();
-        int maxY = maxX == 0 ? 0: mapSolutions.get(0).size();
-        List<Long> results = new ArrayList<>(Arrays.asList(0L,0L,0L,0L));
+        int maxY = maxX == 0 ? 0 : mapSolutions.get(0).size();
+        List<Long> results = new ArrayList<>(Arrays.asList(0L, 0L, 0L, 0L));
 
-        for (int  i= 0; i< maxX ; i++){
-            for (int  j= 0; j< maxY ; j++){
-                if( (i<maxX/2 && j<maxY/2 )) results.set(0,results.get(0)+mapSolutions.get(i).get(j));
-                if( (i<maxX/2 && j>maxY/2 )) results.set(1,results.get(1)+mapSolutions.get(i).get(j));
-                if( (i>maxX/2 && j<maxY/2 )) results.set(2,results.get(2)+mapSolutions.get(i).get(j));
-                if( (i>maxX/2 && j>maxY/2 )) results.set(3,results.get(3)+mapSolutions.get(i).get(j));
+        for (int i = 0; i < maxX; i++) {
+            for (int j = 0; j < maxY; j++) {
+                if ((i < maxX / 2 && j < maxY / 2)) results.set(0, results.get(0) + mapSolutions.get(i).get(j));
+                if ((i < maxX / 2 && j > maxY / 2)) results.set(1, results.get(1) + mapSolutions.get(i).get(j));
+                if ((i > maxX / 2 && j < maxY / 2)) results.set(2, results.get(2) + mapSolutions.get(i).get(j));
+                if ((i > maxX / 2 && j > maxY / 2)) results.set(3, results.get(3) + mapSolutions.get(i).get(j));
             }
         }
 
@@ -197,9 +322,9 @@ public class Day14 {
         return map.keySet().size();
     }
 
-    private static int calculateNewPosition(Map<Integer, BathRobot> map,int pos, int maxPos,  int maxValue) {
+    private static int calculateNewPosition(Map<Integer, BathRobot> map, int pos, int maxPos, int maxValue) {
         int sumMod = (pos + maxPos) % maxValue;
-        return sumMod <0?maxValue+sumMod:sumMod;
+        return sumMod < 0 ? maxValue + sumMod : sumMod;
     }
 
     private static void createSolutionAndPrint(List<ArrayList<Integer>> mapSolutions, Map<Integer, BathRobot> map) {
@@ -213,19 +338,18 @@ public class Day14 {
 
     private static void createSolutionCommon(List<ArrayList<Integer>> mapSolutions, Map<Integer, BathRobot> map) {
         final int ROBOTS = getTotalRobots(map);
-        for(int i = 0; i<  ROBOTS; i++){
+        for (int i = 0; i < ROBOTS; i++) {
             int xRobot = map.get(i).x;
             int yRobot = map.get(i).y;
-            mapSolutions.get(xRobot).set(yRobot, mapSolutions.get(xRobot).get(yRobot)+1);
+            mapSolutions.get(xRobot).set(yRobot, mapSolutions.get(xRobot).get(yRobot) + 1);
         }
     }
 
 
-
     private static void print(List<ArrayList<Integer>> mapSolutions) {
         mapSolutions.stream().forEach(
-                x->{
-                    x.stream().forEach(y-> System.out.print( y==0?".":y+""));
+                x -> {
+                    x.stream().forEach(y -> System.out.print(y == 0 ? "." : y + ""));
                     System.out.println();
                 }
         );
@@ -249,7 +373,7 @@ public class Day14 {
         List<String> lines = Arrays.asList(input.split("\n"));
 
         for (int i = 0; i < lines.size(); i++) {
-            mapGames.put(i , new BathRobot(
+            mapGames.put(i, new BathRobot(
                     extractNumbersFromString(lines.get(i)).stream().findFirst().orElseThrow(),
                     extractNumbersFromString(lines.get(i)).stream().skip(1).findFirst().orElseThrow(),
                     extractNumbersFromString(lines.get(i)).stream().skip(2).findFirst().orElseThrow(),
@@ -272,7 +396,6 @@ public class Day14 {
         }
         return result;
     }
-
 
 
     static String inputTrue = """
